@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>老铺黄金项目复盘</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700;900&display=swap');
+
+    :root {
+      --bg: #f6f1e7;
+      --paper: rgba(255, 253, 248, 0.92);
+      --gold-1: #f1dfb2;
+      --gold-2: #d8b46b;
+      --gold-3: #b68c42;
+      --gold-4: #8f6c35;
+      --ink: #26221d;
+      --line: rgba(169, 133, 72, 0.72);
+      --shadow: 0 16px 48px rgba(116, 88, 40, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      font-family: 'Noto Serif SC', serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 10%, rgba(222, 196, 142, 0.22), transparent 16%),
+        radial-gradient(circle at 90% 12%, rgba(222, 196, 142, 0.18), transparent 16%),
+        radial-gradient(circle at 50% 100%, rgba(222, 196, 142, 0.12), transparent 22%),
+        linear-gradient(180deg, #faf7f0 0%, #f2ecdf 100%);
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      width: 360px;
+      height: 360px;
+      border-radius: 50%;
+      opacity: 0.18;
+      pointer-events: none;
+      z-index: 0;
+      border: 2px solid rgba(188, 151, 88, 0.18);
+      box-shadow:
+        inset 0 0 0 12px rgba(188, 151, 88, 0.06),
+        inset 0 0 0 36px rgba(188, 151, 88, 0.04);
+      background:
+        radial-gradient(circle at center, transparent 48%, rgba(188,151,88,0.08) 49%, transparent 55%),
+        conic-gradient(from 0deg, rgba(188,151,88,0.18), transparent 20%, rgba(188,151,88,0.12) 40%, transparent 60%, rgba(188,151,88,0.18) 80%, transparent 100%);
+    }
+
+    body::before { left: -120px; top: -120px; }
+    body::after { right: -120px; top: -120px; }
+
+    .edit-hotzone {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 80px;
+      height: 80px;
+      z-index: 50;
+      cursor: pointer;
+    }
+
+    .edit-toggle {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 51;
+      border: 1px solid rgba(143,108,53,0.35);
+      background: rgba(255, 250, 241, 0.95);
+      color: #7e6030;
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(116, 88, 40, 0.1);
+    }
+
+    .edit-banner {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 51;
+      min-width: min(760px, calc(100vw - 120px));
+      padding: 12px 18px;
+      text-align: center;
+      border-radius: 999px;
+      border: 1px solid rgba(143,108,53,0.22);
+      background: rgba(255, 252, 247, 0.97);
+      color: #7e6030;
+      font-size: 13px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: 180ms ease;
+    }
+
+    .edit-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .page {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      padding: 34px;
+    }
+
+    .frame {
+      position: relative;
+      max-width: 1140px;
+      margin: 0 auto;
+      background: linear-gradient(180deg, rgba(255,255,255,0.82), rgba(255,252,247,0.94));
+      border: 2px solid rgba(181, 146, 85, 0.68);
+      box-shadow: var(--shadow);
+      border-radius: 8px;
+      padding: 34px 42px 46px;
+    }
+
+    .frame::before,
+    .frame::after {
+      content: "";
+      position: absolute;
+      inset: 12px;
+      border: 1px solid rgba(181, 146, 85, 0.42);
+      pointer-events: none;
+      border-radius: 4px;
+    }
+
+    .corner {
+      position: absolute;
+      width: 52px;
+      height: 52px;
+      border-color: rgba(181, 146, 85, 0.8);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .corner.tl { top: 8px; left: 8px; border-top: 3px solid; border-left: 3px solid; border-top-left-radius: 18px; }
+    .corner.tr { top: 8px; right: 8px; border-top: 3px solid; border-right: 3px solid; border-top-right-radius: 18px; }
+    .corner.bl { bottom: 8px; left: 8px; border-bottom: 3px solid; border-left: 3px solid; border-bottom-left-radius: 18px; }
+    .corner.br { bottom: 8px; right: 8px; border-bottom: 3px solid; border-right: 3px solid; border-bottom-right-radius: 18px; }
+
+    .title {
+      text-align: center;
+      margin: 8px 0 38px;
+      font-size: clamp(34px, 5vw, 64px);
+      line-height: 1.1;
+      font-weight: 700;
+      color: var(--gold-4);
+      text-shadow: 0 1px 0 rgba(255,255,255,0.65);
+      letter-spacing: 0.02em;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 26px;
+      align-items: stretch;
+    }
+
+    .panel {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-height: 392px;
+    }
+
+    .panel-header {
+      position: relative;
+      margin: 0 auto -8px;
+      width: calc(100% - 48px);
+      min-height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 28px;
+      background: linear-gradient(90deg, #b99145 0%, #efd9a3 50%, #b89045 100%);
+      color: #fffdf8;
+      font-size: clamp(24px, 3vw, 34px);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-shadow: 0 1px 2px rgba(104, 72, 24, 0.35);
+      border-radius: 18px;
+      border: 2px solid rgba(181, 146, 85, 0.72);
+      box-shadow: 0 10px 24px rgba(143,108,53,0.18);
+      z-index: 2;
+    }
+
+    .panel-header::before,
+    .panel-header::after {
+      content: "✦";
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 18px;
+      color: rgba(255,251,240,0.88);
+      opacity: 0.9;
+    }
+
+    .panel-header::before { left: 14px; }
+    .panel-header::after { right: 14px; }
+
+    .panel-body {
+      flex: 1;
+      background: rgba(255,255,255,0.86);
+      border: 2px solid rgba(181, 146, 85, 0.68);
+      border-radius: 22px;
+      padding: 40px 24px 24px;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.7);
+      position: relative;
+    }
+
+    .panel-body::before,
+    .panel-body::after {
+      content: "";
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      border: 2px solid rgba(181, 146, 85, 0.56);
+      opacity: 0.9;
+    }
+
+    .panel-body::before {
+      top: 10px;
+      left: 10px;
+      border-right: 0;
+      border-bottom: 0;
+      border-top-left-radius: 14px;
+    }
+
+    .panel-body::after {
+      bottom: 10px;
+      right: 10px;
+      border-left: 0;
+      border-top: 0;
+      border-bottom-right-radius: 14px;
+    }
+
+    ul.points {
+      margin: 0;
+      padding-left: 0;
+      list-style: none;
+      display: grid;
+      gap: 16px;
+      font-size: clamp(18px, 1.6vw, 22px);
+      line-height: 1.55;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    ul.points li {
+      position: relative;
+      padding-left: 24px;
+    }
+
+    ul.points li::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: var(--gold-3);
+      font-size: 20px;
+      line-height: 1.3;
+    }
+
+    .editable-on [data-editable="true"] { cursor: text; }
+    .editable-on [data-editable="true"]:hover {
+      outline: 1px dashed rgba(181,146,85,0.55);
+      background: rgba(241,223,178,0.16);
+      border-radius: 6px;
+    }
+    .editable-on [contenteditable="true"]:focus {
+      outline: 1px solid rgba(181,146,85,0.92);
+      background: rgba(241,223,178,0.22);
+      border-radius: 6px;
+    }
+
+    @media (max-width: 1024px) {
+      .grid { grid-template-columns: 1fr; }
+      .panel { min-height: auto; }
+      .panel-header { width: calc(100% - 64px); }
+    }
+
+    @media (max-width: 720px) {
+      .page { padding: 14px; }
+      .frame { padding: 24px 18px 28px; }
+      .title { margin-top: 28px; }
+      .panel-header { width: calc(100% - 28px); font-size: 26px; }
+      .panel-body { padding: 34px 18px 18px; }
+      .edit-banner { min-width: calc(100vw - 28px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="edit-hotzone" title="Toggle edit mode"></div>
+  <button class="edit-toggle" type="button">Edit · Off</button>
+  <div class="edit-banner" aria-live="polite">编辑模式已关闭。按 <strong>E</strong> 或点左上角开启。</div>
+
+  <div class="page">
+    <div class="frame">
+      <span class="corner tl"></span>
+      <span class="corner tr"></span>
+      <span class="corner bl"></span>
+      <span class="corner br"></span>
+
+      <h1 class="title" data-editable="true">老铺黄金项目复盘</h1>
+
+      <section class="grid">
+        <article class="panel">
+          <div class="panel-header" data-editable="true">天时</div>
+          <div class="panel-body">
+            <ul class="points" data-editable="true">
+              <li>2025年6月：项目初步接触，了解品牌升级与客服数字化需求</li>
+              <li>2026年1月：高层建联与需求深度调研</li>
+              <li>2026年3月：赢单与合同准备</li>
+              <li>2026年3月27日：项目启动</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header" data-editable="true">地利</div>
+          <div class="panel-body">
+            <ul class="points" data-editable="true">
+              <li>高层客情与人脉隆维：利用 LVMH 背景，精准对接决策层</li>
+              <li>行业标杆案例：爱马仕服务标准、历峰、迪奥等奢侈品案例背书</li>
+              <li>场景化故事叙述：围绕门店退换货、总部门店协同等具体场景</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header" data-editable="true">人和</div>
+          <div class="panel-body">
+            <ul class="points" data-editable="true">
+              <li>一体化全渠道整合：线上线下客服统一管理</li>
+              <li>门店数智化场景：门店固话接入、导购移动外呼</li>
+              <li>跨部门协同流程：七鱼工单系统打通总部、门店、仓库</li>
+              <li>阶段规划与成本可控：三期规划，科学分步实施</li>
+            </ul>
+          </div>
+        </article>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const state = { editing: false };
+      const editableSelector = '[data-editable="true"]';
+      const hotzone = document.querySelector('.edit-hotzone');
+      const toggleBtn = document.querySelector('.edit-toggle');
+      const banner = document.querySelector('.edit-banner');
+
+      const isTyping = () => {
+        const el = document.activeElement;
+        if (!el) return false;
+        return el.isContentEditable || ['INPUT','TEXTAREA'].includes(el.tagName);
+      };
+
+      const setBanner = (html, show = true) => {
+        banner.innerHTML = html;
+        banner.classList.toggle('show', show);
+      };
+
+      const applyState = () => {
+        document.body.classList.toggle('editable-on', state.editing);
+        document.querySelectorAll(editableSelector).forEach(el => {
+          el.contentEditable = state.editing ? 'true' : 'false';
+          if (state.editing) el.setAttribute('spellcheck', 'false');
+          else el.removeAttribute('spellcheck');
+        });
+        toggleBtn.textContent = state.editing ? 'Edit · On' : 'Edit · Off';
+        setBanner(
+          state.editing
+            ? '编辑模式已开启：直接改字；按 <strong>E</strong> 关闭；按 <strong>Ctrl + S</strong> 显示本地保存提示。'
+            : '编辑模式已关闭。按 <strong>E</strong> 或点左上角开启。'
+        );
+      };
+
+      const toggle = () => {
+        state.editing = !state.editing;
+        applyState();
+      };
+
+      hotzone.addEventListener('click', toggle);
+      toggleBtn.addEventListener('click', toggle);
+
+      document.addEventListener('keydown', (e) => {
+        const key = e.key.toLowerCase();
+        if (key === 'e' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+          if (isTyping()) return;
+          e.preventDefault();
+          toggle();
+        }
+        if ((e.ctrlKey || e.metaKey) && key === 's') {
+          e.preventDefault();
+          setBanner('已保存到当前浏览器会话 ✓（这是本地提示，不会自动导出文件）', true);
+          clearTimeout(window.__flashTimer);
+          window.__flashTimer = setTimeout(() => applyState(), 1800);
+        }
+      });
+
+      applyState();
+    })();
+  </script>
+</body>
+</html>
